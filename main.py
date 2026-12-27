@@ -60,23 +60,41 @@ def speak(brain, text, mood="normal", interrupts=None):
         e["interrupts"] = interrupts
     return e
 
-def orchestrate(target, language, text):
-    if RISKY.search(text) and target in ("all", "executor"):
-        security.run("INSERT INTO approvals(action) VALUES(?)", text[:500])
-        msg = ("এই কাজটি ঝুঁকিপূর্ণ হতে পারে, তাই Admin-এর অনুমোদনের জন্য রাখা হলো।" if language == "bn"
-               else "This may be a risky action, so it is waiting for admin approval.")
-        return [speak("executor", msg, "careful")]
-    if target != "all":
-        return [speak(target, ask_model(target, language, text))]
-    first = ask_model("jarvis", language, text)
-    events = [speak("jarvis", first)]
-    if os.environ.get("ANTHROPIC_API_KEY"):
-        check = ask_model("cognitive", language,
-                          f"Question: {text}\nAnswer given: {first}\n"
-                          "If the answer has a factual error, give the correction. Otherwise reply exactly OK.")
-        if check.strip(" .।").upper() != "OK":
-            events.append(speak("cognitive", check, "correcting", interrupts="jarvis"))
-    return events
+def orchestrate(target, language, text, history=()):
+  if RISKY.search(text) and target in ("all", "executor"):
+    security.run("INSERT INTO approvals(action) VALUES(?)", text[:500])
+    msg = (
+        "এই কাজটি ঝুঁকিপূর্ণ হতে পারে, তাই Admin-এর অনুমোদনের জন্য রাখা হলো।"
+        if language == "bn"
+        else "This may be a risky action, so it is waiting for admin approval."
+    )
+    return [speak("executor", msg, "careful")]
+
+  if target != "all":
+    return [speak(target, ask_model(target, language, text, history))]
+
+  events = []
+  for b in ("jarvis", "cognitive", "executor", "empathy"):
+    reply = ask_model(b, language, text, history)
+    if reply:
+      events.append(speak(b, reply))
+
+  if os.environ.get("ANTHROPIC_API_KEY") and len(events) >= 1:
+    check = ask_model(
+        "cognitive",
+        language,
+        f"Question: {text}\nAnswer given: {events[0]['text']}\n"
+        "If the answer has a factual error, give the correction."
+        " Otherwise reply exactly OK.",
+        history,
+    )
+    if check.strip(" .।").upper() != "OK":
+      events.append(
+          speak("cognitive", check, "correcting", interrupts=events[0]["brain"])
+      )
+  return events
+
+
 
 
 # ================= APP =================
