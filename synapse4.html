@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b12">
+<title>SYNAPSE 4</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<style nonce="__NONCE__">
+:root{--bg:#070b12;--card:#0d1626;--line:#1e3b5c;--text:#eaf4ff;--glass:rgba(12,22,38,.62);
+--glass-border:rgba(125,211,252,.28);--jarvis:#22d3ee;--cognitive:#a855f7;--executor:#f59e0b;--empathy:#10b981;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif}
+button,select,textarea,input{font:inherit;color:var(--text)}
+.shell{max-width:520px;margin:0 auto}
+.topbar{position:sticky;top:0;z-index:40;height:58px;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.icon-btn{background:#101c30;border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer}
+.wide{width:100%;margin-top:6px}
+.camera-box{position:relative;height:190px;margin:12px;border:1px solid var(--line);border-radius:16px;background:var(--card);overflow:hidden}
+.camera-box video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.privacy{position:absolute;inset:0;display:grid;place-items:center;color:#64748b;letter-spacing:.12em}
+.badge{position:absolute;top:10px;left:10px;font-size:11px;padding:3px 9px;border-radius:99px;background:#334155}
+.badge.live{background:#b91c1c}
+.cam-btn{position:absolute;right:10px;bottom:10px;width:130px}
+.circuit-grid{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:118px 80px 118px;gap:18px 14px;padding:0 12px 20px}
+.circuit{position:absolute;inset:0 12px 20px;width:calc(100% - 24px);height:calc(100% - 20px);fill:none;stroke:#38bdf8;opacity:.55}
+.circuit path{vector-effect:non-scaling-stroke;stroke-width:1.5px}
+.brain-card{z-index:1;text-align:left;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card);cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.brain-card[data-brain=jarvis]{border-color:var(--jarvis)}
+.brain-card[data-brain=cognitive]{border-color:var(--cognitive)}
+.brain-card[data-brain=executor]{border-color:var(--executor)}
+.brain-card[data-brain=empathy]{border-color:var(--empathy)}
+.soc-chip{z-index:1;grid-column:1/-1;justify-self:center;align-self:center;width:160px;text-align:center;padding:16px 8px;border-radius:14px;border:2px solid #38bdf8;background:#091322;font-weight:600;letter-spacing:.06em;font-size:13px}
+.ring{width:14px;height:14px;border-radius:50%;border:2px solid #38bdf8;display:inline-block}
+.speaking .ring,.ring.speaking{background:#38bdf8;box-shadow:0 0 14px #38bdf8}
+.glass-panel{position:fixed;top:62px;left:max(12px,calc(50vw - 248px));z-index:50;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 74px);overflow:auto;padding:14px;border-radius:20px;background:var(--glass);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);border:1px solid var(--glass-border);box-shadow:0 18px 45px #0008,inset 0 1px 0 #ffffff24;display:none}
+.glass-panel.open{display:block}
+.pill-row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.pill{padding:6px 10px;border-radius:99px;font-size:12px;border:1px solid var(--glass-border);background:#ffffff0d;cursor:pointer}
+.pill.active{background:#38bdf840;border-color:#38bdf8}
+textarea,select,input{width:100%;border-radius:12px;padding:8px 10px;background:#070b12;border:1px solid var(--glass-border)}
+#replyFeed{margin-top:10px;font-size:13px}
+#replyFeed div{margin-top:8px}
+.memory-modal{position:fixed;inset:0;z-index:60;display:none;background:#04080ff2;padding:16px;overflow:auto}
+.memory-modal.open{display:block}
+.modal-head{display:flex;justify-content:space-between;align-items:center;max-width:520px;margin:0 auto 16px}
+.chip-node{max-width:480px;margin:0 auto 22px;position:relative;border:1px solid #38bdf8;border-radius:14px;padding:12px;background:var(--card)}
+.chip-node:not(:last-child)::after{content:"";position:absolute;left:28px;top:100%;height:22px;border-left:2px solid #38bdf8}
+body[data-perf=lite] .glass-panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:#0c1626;box-shadow:none}
+body[data-perf=lite] .ring{box-shadow:none}
+body[data-perf=high] .speaking{animation:holo 1.2s ease-in-out infinite alternate}
+@keyframes holo{to{box-shadow:0 0 24px #38bdf8}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body data-perf="standard">
+<div class="shell">
+  <header class="topbar">
+    <button class="icon-btn" id="backBtn" aria-label="Back">←</button>
+    <button class="icon-btn" id="menuBtn" aria-label="Menu" aria-expanded="false">⋮</button>
+    <strong>SYNAPSE 4</strong>
+  </header>
+
+  <section class="camera-box">
+    <video id="camVideo" autoplay muted playsinline hidden></video>
+    <div class="privacy" id="privacy">PRIVACY MODE</div>
+    <span class="badge" id="liveBadge">OFF</span>
+    <button class="icon-btn cam-btn" id="camToggleBtn">Camera On</button>
+  </section>
+
+  <main class="circuit-grid">
+    <svg class="circuit" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M25 18V42H42V50M75 18V42H58V50M25 82V58H42V50M75 82V58H58V50"/>
+    </svg>
+    <button class="brain-card" data-brain="jarvis"><span class="ring"></span><strong>JARVIS</strong><small>Leader &amp; Coordinator</small></button>
+    <button class="brain-card" data-brain="cognitive"><span class="ring"></span><strong>COGNITIVE</strong><small>Reasoning &amp; Fact-Check</small></button>
+    <div class="soc-chip">SYNAPSE 4<br>NEURAL SoC</div>
+    <button class="brain-card" data-brain="executor"><span class="ring"></span><strong>EXECUTOR</strong><small>Agents &amp; Execution</small></button>
+    <button class="brain-card" data-brain="empathy"><span class="ring"></span><strong>EMPATHY</strong><small>Banter &amp; Interaction</small></button>
+  </main>
+</div>
+
+<aside class="glass-panel" id="glassPanel">
+  <strong>Target Agent</strong>
+  <div class="pill-row" id="targetPills">
+    <button class="pill active" data-target="all">ALL_AGENTS</button>
+    <button class="pill" data-target="jarvis">JARVIS</button>
+    <button class="pill" data-target="cognitive">COGNITIVE</button>
+    <button class="pill" data-target="executor">EXECUTOR</button>
+    <button class="pill" data-target="empathy">EMPATHY</button>
+  </div>
+  <label for="langSelect"><strong>Language</strong></label>
+  <select id="langSelect">
+    <option value="bn">Bangla (BN)</option><option value="en">English (EN)</option>
+    <option value="hi">Hindi (HI)</option><option value="ur">Urdu (UR)</option>
+    <option value="ar">Arabic (AR)</option><option value="es">Spanish (ES)</option>
+    <option value="pt-BR">Portuguese (PT-BR)</option><option value="fr-CA">French (FR-CA)</option>
+  </select>
+  <div class="pill-row">
+    <button class="pill" id="toggleTextBtn">Text Box</button>
+    <button class="pill" id="perfBtn">Perf: AUTO</button>
+    <button class="pill" id="stopBtn">Stop Voice</button>
+    <button class="pill" id="micBtn" aria-pressed="false">Mic: OFF</button>
+  </div>
+  <div id="textDrawer" hidden>
+    <textarea id="cmdInput" rows="2" maxlength="2000" placeholder="Send command..."></textarea>
+    <button class="icon-btn wide" id="sendCmdBtn">Dispatch</button>
+  </div>
+  <div id="replyFeed" aria-live="polite"></div>
+</aside>
+
+<section class="memory-modal" id="memoryModal">
+  <div class="modal-head">
+    <strong id="memoryTitle">MEMORY CHIPS</strong>
+    <button class="icon-btn" id="closeMemoryBtn">Close</button>
+  </div>
+  <div id="memoryChipsList"></div>
+</section>
+<script nonce="__NONCE__">
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = { target: "all", lang: "bn", stream: null, camBusy: false, queue: [], current: null, turn: 0 };
+
+/* Panel & navigation */
+function setPanel(open) {
+  $("glassPanel").classList.toggle("open", open);
+  $("menuBtn").setAttribute("aria-expanded", String(open));
+}
+$("menuBtn").onclick = () => setPanel(!$("glassPanel").classList.contains("open"));
+$("backBtn").onclick = () => {
+  if ($("memoryModal").classList.contains("open")) $("memoryModal").classList.remove("open");
+  else setPanel(false);
+};
+$("closeMemoryBtn").onclick = () => $("memoryModal").classList.remove("open");
+
+/* Camera: starts OFF; turning off really releases the device. Video never leaves the browser. */
+function showCamera() {
+  const on = !!state.stream;
+  $("camVideo").hidden = !on;
+  $("privacy").hidden = on;
+  $("privacy").textContent = "PRIVACY MODE";
+  $("liveBadge").textContent = on ? "● LIVE" : "OFF";
+  $("liveBadge").classList.toggle("live", on);
+  $("camToggleBtn").textContent = on ? "Camera Off" : "Camera On";
+}
+$("camToggleBtn").onclick = async () => {
+  if (state.camBusy) return;
+  if (state.stream) {
+    state.stream.getTracks().forEach((t) => t.stop());
+    state.stream = null;
+    $("camVideo").srcObject = null;
+    return showCamera();
+  }
+  state.camBusy = true;
+  try {
+    state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+    $("camVideo").srcObject = state.stream;
+    showCamera();
+  } catch {
+    $("privacy").textContent = "CAMERA UNAVAILABLE";
+  } finally {
+    state.camBusy = false;
+  }
+};
+
+/* Selectors */
+document.querySelectorAll("#targetPills .pill").forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll("#targetPills .pill").forEach((b) => b.classList.toggle("active", b === btn));
+    state.target = btn.dataset.target;
+  };
+});
+$("langSelect").onchange = (e) => {
+  state.lang = e.target.value;
+  if (micOn) { stopListening(); startListening(); }
+};
+$("toggleTextBtn").onclick = () => { $("textDrawer").hidden = !$("textDrawer").hidden; };
+
+/* Performance tiers */
+const perfModes = ["auto", "lite", "standard", "high"];
+let perfIndex = 0;
+function autoTier() {
+  const weak = (navigator.deviceMemory || 8) <= 2 || (navigator.hardwareConcurrency || 8) <= 2;
+  return weak ? "lite" : "standard";
+}
+function applyPerf() {
+  const mode = perfModes[perfIndex];
+  document.body.dataset.perf = mode === "auto" ? autoTier() : mode;
+  $("perfBtn").textContent = "Perf: " + mode.toUpperCase();
+}
+$("perfBtn").onclick = () => { perfIndex = (perfIndex + 1) % perfModes.length; applyPerf(); };
+applyPerf();
+
+/* Read-only memory chips */
+function chip(text) {
+  const d = document.createElement("div");
+  d.className = "chip-node";
+  d.dir = "auto";
+  d.textContent = text;
+  return d;
+}
+document.querySelectorAll(".brain-card").forEach((card) => {
+  card.onclick = async () => {
+    const key = card.dataset.brain;
+    $("memoryTitle").textContent = key.toUpperCase() + " — MEMORY CHIPS (READ-ONLY)";
+    $("memoryChipsList").replaceChildren(chip("Loading..."));
+    $("memoryModal").classList.add("open");
+    try {
+      const res = await fetch("/api/memories/" + key);
+      if (!res.ok) throw new Error();
+      const rules = await res.json();
+      if ($("memoryTitle").textContent.startsWith(key.toUpperCase()))
+        $("memoryChipsList").replaceChildren(...rules.map((r) => chip("🔒 " + r)));
+    } catch {
+      $("memoryChipsList").replaceChildren(chip("Could not load memory."));
+    }
+  };
+});
+
+/* Speech queue with interruption */
+function setSpeaker(brain) {
+  document.querySelectorAll(".brain-card").forEach((c) => c.classList.toggle("speaking", c.dataset.brain === brain));
+}
+function stopSpeech() {
+  state.queue = [];
+  const cur = state.current;
+  state.current = null;
+  if (cur) clearTimeout(cur.timer);
+  window.speechSynthesis?.cancel();
+  setSpeaker(null);
+}
+function log(who, text) {
+  const d = document.createElement("div");
+  const b = document.createElement("strong");
+  const s = document.createElement("span");
+  b.textContent = who + ": ";
+  s.dir = "auto";
+  s.textContent = text;
+  d.append(b, s);
+  $("replyFeed").prepend(d);
+}
+function drainQueue() {
+  if (state.current || !state.queue.length) return;
+  const item = state.queue.shift();
+  const cur = (state.current = { brain: item.brain, text: item.text });
+  setSpeaker(item.brain);
+  log(item.brain.toUpperCase() + (item.interrupts ? " (interrupting)" : ""), item.text);
+  const done = () => {
+    if (state.current !== cur) return;   // ignore late events from cancelled speech
+    clearTimeout(cur.timer);
+    state.current = null;
+    setSpeaker(null);
+    drainQueue();
+  };
+  const next = state.queue[0];
+  const cutIn = next && next.interrupts === item.brain;
+  if (window.speechSynthesis) {
+    const u = new SpeechSynthesisUtterance(item.text);
+    u.lang = { bn: "bn-BD", en: "en-US", hi: "hi-IN", ur: "ur-PK", ar: "ar-SA", es: "es-ES" }[item.lang] || item.lang;
+    u.pitch = { jarvis: 0.8, cognitive: 1, executor: 0.9, empathy: 1.2 }[item.brain];
+    u.onend = done;   // on error (e.g. no voice) the timer below keeps the speaker visible
+    cur.utterance = u;   // keep a reference so onend still fires
+    window.speechSynthesis.speak(u);
+  }
+  // Timer: the interrupt cut-off, or a fallback when the device has no voice.
+  const ms = cutIn ? 2500 : Math.min(60000, 3000 + item.text.length * 120);
+  cur.timer = setTimeout(() => { window.speechSynthesis?.cancel(); done(); }, ms);
+}
+
+async function dispatch() {
+  const text = $("cmdInput").value.trim();
+  if (!text) return;
+  stopSpeech();                      // user barge-in
+  const turn = ++state.turn;
+  const lang = state.lang;
+  $("cmdInput").value = "";
+  log("YOU", text);
+  try {
+    const res = await fetch("/api/orchestrate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ target: state.target, language: lang, text }),
+    });
+    const data = await res.json();
+    if (turn !== state.turn) return; // a newer command replaced this one
+    if (!res.ok) throw new Error(data.error);
+    state.queue.push(...data.events.map((e) => ({ ...e, lang })));
+    drainQueue();
+  } catch (e) {
+    if (turn === state.turn) log("SYSTEM", e.message || "Connection failed");
+  }
+}
+$("sendCmdBtn").onclick = dispatch;
+$("stopBtn").onclick = () => { state.turn++; stopSpeech(); };
+
+/* Voice input + barge-in: when the user starts talking, the current speaker stops.
+   Echo guard: words that match what the agent is saying right now are ignored. */
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const locales = { bn: "bn-BD", en: "en-US", hi: "hi-IN", ur: "ur-PK", ar: "ar-SA", es: "es-ES" };
+const words = (t) => t.toLowerCase().split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+let recognizer = null, micOn = false;
+function isEcho(heard) {
+  if (!state.current) return false;
+  const spoken = new Set(words(state.current.text));
+  const h = words(heard);
+  return h.filter((w) => spoken.has(w)).length >= h.length * 0.6;
+}
+function showMic() {
+  $("micBtn").textContent = micOn ? "Mic: ON" : "Mic: OFF";
+  $("micBtn").classList.toggle("active", micOn);
+  $("micBtn").setAttribute("aria-pressed", String(micOn));
+}
+function startListening() {
+  const r = (recognizer = new Recognition());
+  r.lang = locales[state.lang] || state.lang;
+  r.continuous = true;
+  r.interimResults = true;
+  r.onresult = (event) => {
+    if (r !== recognizer) return;
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const result = event.results[i];
+      const heard = result[0].transcript.trim();
+      if (!heard || isEcho(heard)) continue;
+      // Two words (or a finished phrase) so that a cough does not cut the agent off.
+      if (state.current && (result.isFinal || words(heard).length >= 2)) { state.turn++; stopSpeech(); }
+      if (result.isFinal) { $("cmdInput").value = heard; dispatch(); }
+    }
+  };
+  r.onerror = (e) => {
+    if (["not-allowed", "service-not-allowed", "audio-capture", "network", "language-not-supported"].includes(e.error)) {
+      micOn = false; showMic(); log("SYSTEM", "Mic error: " + e.error);
+    }
+  };
+  r.onend = () => { if (micOn && r === recognizer) setTimeout(() => micOn && r === recognizer && startListening(), 300); };
+  r.start();
+}
+function stopListening() {
+  const r = recognizer;
+  recognizer = null;
+  r?.abort();
+}
+$("micBtn").onclick = () => {
+  if (!Recognition) return log("SYSTEM", "Voice input is not supported in this browser.");
+  micOn = !micOn; showMic();
+  if (micOn) startListening(); else stopListening();
+};
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+</script>
+</body>
+</html>
